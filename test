@@ -1,0 +1,594 @@
+# Tanasoft Hosting Pricing
+
+**Version 2.0** | April 2026 | Confidential
+
+---
+
+## 01 / Товч тайлбар
+
+Tanasoft нь Монгол Улсад өөрийн эзэмшлийн дэд бүтцэд хэрэглэгчийн аппликейшнуудыг байршуулдаг бөгөөд нөөцлөлт (backup), DNS болон CDN зэрэг үйлчилгээнүүдийг гаднын (off-site) орчноос ашигладаг..
+
+### 2 төрлийн хостинг
+
+| Төрөл | Тайлбар | Ашиглалт |
+|---|---|---|
+| Контейнер (Kubernetes) | Орчин үеийн, microservice архитектуртай аппликейшнүүд. Апп-ууд нь RKE2 дээр pod хэлбэрээр ажиллаж, хэрэглэгч бүр namespace-ээр тусгаарлагдана. | Шинэ аппликейшнүүд, microservices, Tanasoft-ийн сүүлийн үеийн бүтээгдэхүүнүүд. |
+| Виртуал машин (VMware vSphere) | Legacy (хуучин) аппликейшнүүд, монолит системүүд, OS түвшний хандалт шаарддаг аппууд. Linux (Ubuntu, Debian, Rocky Linux, AlmaLinux, CentOS Stream) дээр ажиллана. | Хуучин системүүд, монолит аппликейшнүүд, OS түвшний хандалт шаарддаг системүүд. |
+
+### Infrastructure stack
+
+| Layer | Технологи | Тайлбар |
+|---|---|---|
+| Hypervisor | VMware vSphere | Олон дата төв дээр ажиллах, Tanasoft-ийн өөрийн hardware |
+| Orchestration | RKE2 (Kubernetes) | Хэрэглэгч бүрийг namespace-ээр тусгаарлана |
+| Container Registry | Harbor | registry.tanasoft.mn |
+| Database | PostgreSQL 16 | Shared or dedicated VM |
+| Object Storage | AWS S3 | Аппликейшны файлууд хадгалах (off-site) |
+| DNS | AWS Route 53 | Managed DNS, health checks (off-site) |
+| Ingress | NGINX Gateway Fabric | Gateway API, HTTPRoute per client |
+| TLS | cert-manager | Let's Encrypt, DNS-01 |
+| Monitoring | Prometheus, Grafana | Namespace бүр дээр dashboard |
+| Logging | Graylog | Хэрэглэгч бүрийн log stream |
+| Backup | pgBackRest + S3 | Automatic schedules, off-site copy |
+
+### Data residency
+
+Compute болон үндсэн database хадгалалт нь Монгол Улсад, Tanasoft-ийн өөрийн эзэмшлийн hardware дээр байрлана. Харин off-site нөөцлөлт, DNS (AWS Route 53), CDN (Amazon CloudFront) зэрэг нь Монгол Улсаас гадуур байрлах AWS-ийн үйлчилгээнүүдийг ашигладаг.
+
+> **Note:** Хэрэв өгөгдлийн байршлын хатуу шаардлагатай (жишээ нь банк, төрийн байгууллага) бол зөвхөн дотоод (on-premise) орчинд ажиллах хувилбарыг авахын тулд борлуулалтын багтай холбогдох шаардлагатай.
+
+---
+
+## 02 / Үнийн бодлого хэрхэн ажилладаг вэ
+
+Tanasoft-ийн үнэ нь configurator-д суурилсан: та үйлчилгээ, database, storage, network-оо сонгоно; үнэ нь нийтлэгдсэн формулын дагуу шууд тооцогдоно. Starter, Standard Production, High Traffic гэсэн 3 хурдан эхлэх preset багцууд нийтлэг хэрэглээнд зориулан өгөгдсөн боловч аливаа үнийн санал нь каталог (Section 03)-д байгаа бүрэлдэхүүн хэсгүүдийн нийлбэрээс бүрдэнэ.
+
+### Нэгж үнэ
+
+Бүх дэд бүтцийн үнэ нь дараах 2 төрлийн нэгж үнээс бүрдэнэ:
+
+All environment shared cost(1.2) = VMware / Hypervisor host + Storage SAN/NAS + Network switch/firewall + Monitoring + Backup infra + Infra engineer time
+
+Montly server cost = All server price / 2 year (server lifespan) + monthly data center cost
+
+Monthly server cost = 60 million * 6 / 24 month + 3.5 mill
+
+` monthly server cost = 18.5 million `
+
+AllCpu = all server cpu *0.7 (rentable)
+
+` Allcpu = 420 `
+
+AllRam= all server ram * 0.7 
+
+` AllRam = 2.1tb `
+
+AllHard = All server Hard * 0.7
+
+` AllHard = 42tb `
+
+PervCpu = Monthly server cost / AllCpu
+
+PerRam = Monthly server cost / AllRam
+
+PerHardGB = Monthly server cost / AllHard
+
+| Resource | Per cost (MNT) |
+|---|---|
+| vCPU / core / month | **42,000** |
+| RAM / GB / month | **9,000** |
+| SSD / GB / month | **420** |
+
+### Global modifiers
+
+Modifier-ууд нь үйлчилгээний төрлөөс хамааран суурь нөөцийн үнэн дээр нэмэгдэж тооцогдоно.:
+
+| Modifier | Value | Applied to |
+|---|---|---|
+| VM overhead | x 1.30 | All VM resources (vCPU, RAM, storage) |
+| Dev environment | x 0.50 | Production service prices (dev/staging clones) |
+| Read replica | x 0.80 | Dedicated PG primary price |
+| Dedicated PG management | Dedicated PG VM only |
+| AWS pass-through | x 1.50 | All AWS services (S3, Route 53, CloudFront, WAF backend) |
+
+**AWS multiplier юу багтаадаг вэ:** AWS-ийн зардлыг AWS-ийн list үнэд 1.50 (50% нэмэгдэл)-аар үржүүлж тооцдог. Энэ нэмэгдэлд account management, VPC, cross-service orchestration, IAM тохиргоо, нэхэмжлэлийн тулгалт, мөн MNT ба USD хоорондын ханшийн эрсдэлийг Tanasoft өөр дээрээ авах зэрэг багтана. AWS-ийн үндсэн зардал болон Tanasoft-ийн нэмэгдэл нь сарын нэхэмжлэл дээр тусдаа задарч харагдана.
+
+Section 03 дахь бүх формулууд нь эдгээр нэгж үнэ болон modifier-уудаас бүрдэнэ. Нуугдмал нэмэлт зардал байхгүй.
+
+## 03 / Catalog
+
+Доорх бүх үнэ нь тухайн үнийг гаргах формул болон бодит жишээтэй хамт өгөгдөнө. Бүх формулууд нь таны сонгосон нөөцийн хэмжээн дээр үндэслэн тооцогдоно.
+
+### 03.1 Container pods (limit-based)
+
+**Formula:** `price = limit_vCPU * 42,000 + limit_RAM_GB * 9,000`
+
+**Энэ нь юуг тооцдог вэ:** Нэг pod-ийн сарын зардлыг тухайн pod-ийн ашиглаж болох CPU болон RAM-ийн дээд хязгаар (ceiling)-т үндэслэн тооцно. Kubernetes дээр requests (баталгаатай доод хэмжээ) нь limits-ийн 50% гэж дотооддоо тохируулагдсан байдаг. Та дээд хязгаарын төлбөрийг төлнө, учир нь Tanasoft таны burst үед ашиглах боломжтой нөөцийг тэр хэмжээгээр нөөцөлж өгдөг..
+
+**Оролтууд:** `limit_vCPU` (cores), `limit_RAM_GB` (GB). Эдгээр нь доорх хүснэгтээс сонгосон pod size-ийн шинж чанарууд юм.
+
+| Size | vCPU (limit) | RAM (limit) | Math | Price (MNT/mo) |
+|---|---|---|---|---|
+| nano | 0.25 | 0.25 GB | 0.25 x 42k + 0.25 x 9k | **12,750** |
+| micro | 0.5 | 1 GB | 0.5 x 42k + 1 x 9k | **30,000** |
+| small | 1 | 2 GB | 1 x 42k + 2 x 9k | **60,000** |
+| medium | 2 | 4 GB | 2 x 42k + 4 x 9k | **120,000** |
+| large | 4 | 8 GB | 4 x 42k + 8 x 9k | **240,000** |
+| xlarge | 8 | 16 GB | 8 x 42k + 16 x 9k | **480,000** |
+
+**Бодит жишээ:** a `medium` pod (limit 2 vCPU, 4 GB RAM) costs (2 x 42,000) + (4 x 9,000) = 84,000 + 36,000 = 120,000 MNT/month. Running 2 replicas costs 2 x 120,000 = 240,000 MNT/month.
+
+**Included per pod:** Kubernetes namespace slot, Harbor registry (shared 10 GB), HTTPS ingress, Prometheus scrape, Graylog stream, one replica.
+
+**Extra replicas:** each replica is billed at full pod price (e.g., 2 medium backend pods = 2 x 120,000 = 240,000).
+
+### 03.2 Virtual Machines (legacy)
+
+**Formula:** `price = (vCPU * 42,000 + RAM_GB * 9,000 + SSD_GB * 420) * 1.30`
+
+**Энэ нь юуг тооцдог вэ:** Сарын VM зардлыг 1.30x VM нэмэгдэлтэй (overhead) хамт тооцно. Энэхүү нэмэгдэлд hypervisor лиценз, OS удирдлага (patch хийх, аюулгүй байдлын шинэчлэлт), мөн контейнерт шаардлагагүй VM бүрийн тусгаарлалт (tenant isolation) багтана.
+
+**Inputs:** `vCPU`, `RAM_GB`, `SSD_GB` from the catalog row.
+
+| Size | vCPU | RAM | SSD | Math | Price (MNT/mo) |
+|---|---|---|---|---|---|
+| vm.small | 2 | 4 GB | 50 GB | (84k + 36k + 21k) x 1.30 | **183,300** |
+| vm.medium | 4 | 8 GB | 100 GB | (168k + 72k + 42k) x 1.30 | **366,600** |
+| vm.large | 8 | 16 GB | 200 GB | (336k + 144k + 84k) x 1.30 | **733,200** |
+| vm.xlarge | 16 | 32 GB | 400 GB | (672k + 288k + 168k) x 1.30 | **1,466,400** |
+| vm.xxlarge | 32 | 64 GB | 1TB | (1,344k + 576k + 430.08k) x 1.30 | **3,055,104** |
+
+**Бодит жишээ:** a `vm.medium` (4 vCPU, 8 GB RAM, 100 GB SSD) costs [(4 x 42,000) + (8 x 9,000) + (100 x 420)] x 1.30 = [168,000 + 72,000 + 42,000] x 1.30 = 366,600 MNT/month.
+
+**OS options:** Ubuntu, Debian, Rocky Linux, AlmaLinux, CentOS Stream. OS-ийн patch болон аюулгүй байдлын шинэчлэлтийг Tanasoft бүрэн хариуцна; гэрээнд тусгайлан заагаагүй бол OS түвшний хандалт олгогдохгүй.
+
+**Extra storage on a VM (overage):** SSD 2,000 MNT/GB/month.
+
+### 03.3 PostgreSQL - Shared (Type 1)
+
+Нэг VM дээр олон хэрэглэгч (multi-tenant) ажиллах ба хэрэглэгч бүрт нэг database, PgBouncer connection pooling, хэрэглэгч тус бүрийн логик backup-тай.
+
+**Note:** shared PG-ийн үнэ нь нэгж үнээс тооцогддоггүй, харин бүрэн managed service багц (flat үнэ) юм. Shared PG-д compute болон RAM нь олон хэрэглэгчийн дунд хуваалцагддаг тул хэрэглэгч бүрт тусад нь нөөц задалж тооцох боломжгүй. Үнэ нь хуваарилагдсан storage, PgBouncer slot, хэрэглэгч тус бүрийн логик backup, monitoring, tenant тусгаарлалтын шалгалт, мөн “noisy neighbor” нөлөөллийг шингээх зардлыг тусгасан.
+
+Price = (RAM_cost + CPU_cost + Connection_cost + Ops_cost) × Margin
+
+RAM_cost = RAM_GB × RAM_unit_price × RAM_share_factor
+
+CPU_cost = vCPU_estimate × CPU_unit_price × CPU_share_factor
+
+Connection_cost = Connection_count × Price_per_connection
+
+Ops_cost = Fixed_managed_service_fee
+
+| Size | Storage | Max connections | Use case | Price (MNT/mo) |
+|---|---|---|---|---|
+| db.shared.xs | 2 GB | 10  | Dev            | 40,000 |
+| db.shared.s  | 5 GB | 25  | MVP            | 80,000 |
+| db.shared.m  | 15 GB| 50  | Small prod     | 160,000 |
+| db.shared.l  | 50 GB| 100 | Production     | 300,000 |
+
+### 03.4 PostgreSQL - Dedicated VM (Type 2)
+
+**Formula:** `price = (vCPU * 42,000 + RAM_GB * 9,000 + SSD_GB * 420) * 1.30`
+
+**Энэ нь юуг тооцдог вэ:** Хувийн (private) PG VM-ийн сарын зардлыг тооцно. Стандарт VM тооцоолол дээр нэмээд PostgreSQL-той холбоотой үйл ажиллагаанд зориулсан тогтмол менежментийн хураамж орно: автомат failover тохиргоо, pg_stat monitoring, streaming replication тохируулах, connection pooling, мөн шаардлагатай үед query tuning.
+
+**Inputs:** `vCPU`, `RAM_GB`, `SSD_GB` from the catalog row.
+
+| Size | vCPU | RAM | SSD | Math | Price (MNT/mo) |
+|---|---|---|---|---|---|
+| db.vm.small | 2 | 4 GB | 50 GB | (84k + 36k + 21k) x 1.30 | **183,300** |
+| db.vm.medium | 4 | 8 GB | 100 GB | (168k + 72k + 42k) x 1.30 | **366,600** |
+| db.vm.large | 8 | 16 GB | 200 GB | (336k + 144k + 84k) x 1.30 | **733,200** |
+| db.vm.xlarge | 16 | 32 GB | 400 GB | (672k + 288k + 168k) x 1.30 | **1,466,400** |
+| db.vm.xxlarge | 32 | 64 GB | 1TB(1024GB) | (1,344k + 576k + 430.08k) x 1.30 | **3,055,104** |
+
+**Read replica:** `primary_price * 0.80`. Replica нь primary-оос stream хийж өгөгдөл авдаг бөгөөд backup archive-ийг хамт ашигладаг; тусдаа backup зардал гарахгүй.
+
+**Extra storage on a dedicated DB (overage):** SSD 2,000 MNT/GB/month.
+
+### 03.5 Backups
+
+**Backup service** (schedule хийх, хадгалалтын үеийн encryption, off-site copy-г AWS S3 рүү хийх, restore дэмжлэг) нь database-ийн үнэд багтсан. Тусдаа үйлчилгээний төлбөр байхгүй.
+
+**Backup storage** AWS S3-ийн pass-through (AWS list үнэ × 1.50)-аар тооцогдоно. Энэ нь database-ийн хэмжээ дээр биш, таамагласан backup хэмжээ (backup footprint) дээр үндэслэнэ.
+
+**Footprint formula:** `footprint_GB = db_provisioned_GB * retention_factor`
+
+**Энэ нь юуг тооцдог вэ:** retention хугацаанд backup-ууд эзлэх S3 хэмжээ (volume)-ийг тооцно. Үүнд pgBackRest-ийн full болон incremental backup-ууд, мөн ойролцоогоор 40% шахалт (compression)-ыг тооцож үздэг.
+
+| Retention | Factor | Notes |
+|---|---|---|
+| 7 days | 0.8 | Default for all databases |
+| 30 days | 1.3 | |
+| 90 days | 2.0 | |
+
+**S3 reference rate:** AWS S3 Standard ~ $0.023/GB/mo x 3,500 MNT/USD x 1.50 (pass-through) = **~120 MNT/GB/mo**. Actual billing uses real AWS charges.
+
+**Worked example:** db.vm.small (50 GB provisioned) with 30-day retention:
+```
+50 x 1.3 x 120 = 7,800 MNT/month
+```
+
+Compare: same DB with 7-day retention = 50 x 0.8 x 120 = 4,800 MNT/month. With 90-day retention = 50 x 2.0 x 120 = 12,000 MNT/month.
+
+### 03.6 Object storage
+
+| Item | Pricing |
+|---|---|
+| AWS S3 storage | AWS list x 1.50 (~120 MNT/GB/mo Standard) |
+| AWS S3 transfer (egress) | AWS list x 1.50 |
+| AWS S3 requests (PUT/GET) | AWS list x 1.50 |
+| Harbor registry (first 10 GB) | included |
+| Harbor registry overage | 600 MNT/GB/mo |
+
+**AWS billing:** AWS-ийн үндсэн (raw) зардал болон 1.50x нэмэгдэл нь сарын нэхэмжлэл дээр тусдаа задарч харагдана.
+
+### 03.7 Networking and DNS
+
+| Item | Pricing | Detail |
+|---|---|---|
+| Subdomain on `*.tanasoft.mn` | included | Any pod can be reached via `<client>.tanasoft.mn` |
+| Custom domain (Route 53) | 7,000 + (AWS list x 1.50) | Typical total ~8,800 MNT/mo |
+| Route 53 health checks | AWS list x 1.50 | Per check, ~$0.50/mo base |
+| Static IP | 40,000 MNT/mo | Flat, per IP |
+| CloudFront CDN | AWS list x 1.50 | Variable by traffic; $0.085/GB first 10 TB (NA) |
+| WAF | 70,000 + (AWS list x 1.50) | Tanasoft management + AWS WAF charges |
+
+### 03.8 Dev environments
+
+**Formula:** `dev_price = 0.5 * sum(production_service_prices)`
+
+**Энэ нь юуг тооцдог вэ:** production үйлчилгээний бага приоритеттой dev/staging хувилбарын сарын зардлыг тооцно.
+
+**Бодит жишээ:** production with 2 medium backend pods (2 x 120,000 = 240,000) and 2 small frontend pods (2 x 60,000 = 120,000). Dev env services cost = 0.5 x (240.000 + 120,000) = 180,000 MNT/month. Add the corresponding dev DB from the mapping below.
+
+**Dev DB mapping:** production dedicated DB is replaced in dev by a shared DB at 0.5x:
+- prod `db.vm.small` -> dev `db.shared.s` x 0.5 = **40,000 MNT**
+- prod `db.vm.medium`, `db.vm.large`, or `db.vm.xlarge` -> dev `db.shared.m` x 0.5 = **80,000 MNT**
+
+**Dev env excludes:** HA replicas, custom domains (subdomain only), CDN, WAF, static IP, dedicated DB, custom backup retention.
+
+## 04 / Бэлэн тохиргоонууд
+
+Эхлэхэд зориулсан 3 preset Quote объект байна. Preset-ийг сонгоод, дараа нь дурын талбарыг өөрчилж болно.
+
+### 04.1 Starter - approximately 153,830 MNT/month
+
+Target: MVP, internal tool, simple site.
+
+```yaml
+preset: starter
+hosting_mode: container
+services:
+  - { name: backend,  pod_count: 1, pod_size: small }    #  60,000
+  - { name: frontend, pod_count: 1, pod_size: nano }     #  12,750
+database:
+  type: shared
+  size: s                                                 #  80,000
+  read_replica: false
+  backup_retention_days: 7                                # ~480 (5 * 0.8 * 120)
+storage:
+  s3_estimate_gb: 5                                       # ~600 (5 * 120)
+  harbor_overage_gb: 0
+networking:
+  domain: subdomain                                       # included
+  static_ip: false
+  cdn: false
+  waf: false
+dev_environment: false
+sla_tier: standard
+```
+
+**Line items and math:**
+
+| Item | Math | MNT |
+|---|---|---|
+| Backend (1 x small) | 1 x 60,000 | 60,000 |
+| Frontend (1 x nano) | 1 x 12,750 | 12,750 |
+| Database (db.shared.s) | flat | 80,000 |
+| Backup storage (S3) | 5 x 0.8 x 120 | 480 |
+| Object storage (S3) | 5 x 120 | 600 |
+| Subdomain | included | 0 |
+| **Total** | | ** 153,830 ** |
+
+SLA: Standard (99.0%). Add ~8,800 MNT/mo if you upgrade to a custom domain.
+
+### 04.2 Standard Production - approximately 822,900 MNT/month (recommended for most clients)
+
+Target: typical production SaaS, HA (2 replicas), dedicated DB, dev environment included.
+
+```yaml
+preset: standard-production
+hosting_mode: container
+services:
+  - { name: backend,  pod_count: 2, pod_size: medium }   # 240,000
+  - { name: frontend, pod_count: 2, pod_size: small }    # 120,000
+database:
+  type: dedicated
+  size: small                                             # 183,300
+  read_replica: false
+  backup_retention_days: 30                               # ~7,800 (50 * 1.3 * 120)
+storage:
+  s3_estimate_gb: 25                                      # ~3,000 (25 * 120)
+  harbor_overage_gb: 0
+networking:
+  domain: custom                                          # ~8,800
+  static_ip: true                                         #  40,000
+  cdn: false
+  waf: false
+dev_environment: true                                     # ~114,950
+sla_tier: business
+```
+
+**Line items and math:**
+
+| Item | Math | MNT |
+|---|---|---|
+| Backend (2 x medium) | 2 x 120,000 | 240,000 |
+| Frontend (2 x small) | 2 x 60,000 | 120,000 |
+| Database (db.vm.small) | formula | 183,300 |
+| Backup storage (30 day) | 50 x 1.3 x 120 | 7,800 |
+| Object storage (S3) | 25 x 120 | 3,000 |
+| Custom domain | 7,000 + ~1,800 AWS | ~8,800 |
+| Static IP | flat | 40,000 |
+| Dev env: services | 0.5 x (240k + 120k) | 180,000 |
+| Dev env: DB (shared.s) | 0.5 x 80,000 | 40,000 |
+| **Total** | | **~822,900** |
+
+SLA: Business (99.5%).
+
+### 04.3 High Traffic - approximately 1,916,688 MNT/month
+
+Target: fintech, e-commerce, public-facing high-traffic applications.
+
+```yaml
+preset: high-traffic
+hosting_mode: container
+services:
+  - { name: backend,  pod_count: 2, pod_size: large }    # 426,400
+  - { name: frontend, pod_count: 2, pod_size: medium }   # 213,200
+database:
+  type: dedicated
+  size: medium                                            # 361,660
+  read_replica: true                                      # 289,328 (361,660 * 0.8)
+  backup_retention_days: 90                               # ~24,000 (100 * 2.0 * 120)
+storage:
+  s3_estimate_gb: 100                                     # ~12,000
+  harbor_overage_gb: 0
+networking:
+  domain: custom                                          # ~8,800
+  static_ip: true                                         #  40,000
+  cdn: true                                               # ~45,000 (100 GB egress estimate)
+  waf: true                                               # ~101,500 (70k + ~31,500 AWS)
+dev_environment: true                                     # ~394,800
+sla_tier: business
+```
+
+**Line items and math:**
+
+| Item | Math | MNT |
+|---|---|---|
+| Backend (2 x large) | 2 x 213,200 | 426,400 |
+| Frontend (2 x medium) | 2 x 106,600 | 213,200 |
+| Database (db.vm.medium) | formula | 361,660 |
+| Read replica | 361,660 x 0.80 | 289,328 |
+| Backup storage (90 day) | 100 x 2.0 x 120 | 24,000 |
+| Object storage (S3) | 100 x 120 | 12,000 |
+| Custom domain | 7,000 + ~1,800 AWS | ~8,800 |
+| Static IP | flat | 40,000 |
+| CloudFront CDN | ~100 GB x ~450 | ~45,000 |
+| WAF | 70,000 + ~31,500 AWS | ~101,500 |
+| Dev env: services | 0.5 x (426.4k + 213.2k) | 319,800 |
+| Dev env: DB (shared.m) | 0.5 x 150,000 | 75,000 |
+| **Total** | | **~1,916,688** |
+
+SLA: Business (99.5%). Enterprise SLA available on request for regulated industries.
+
+## 05 / Custom Quote Examples
+
+Each example is a Quote object that does not match a preset, showing the configurator handles custom combinations.
+
+### Example 1 - Small B2B SaaS with custom domain
+
+Configurator output:
+
+```yaml
+services:
+  - { name: backend,  pod_count: 1, pod_size: medium }   # 106,600
+  - { name: frontend, pod_count: 1, pod_size: small }    # 53,300
+database:
+  type: dedicated
+  size: small                                             # 180,830
+  read_replica: false
+  backup_retention_days: 7                                # ~4,800
+storage:
+  s3_estimate_gb: 10                                      # ~1,200
+networking:
+  domain: custom                                          # ~8,800
+  static_ip: false
+  cdn: false
+  waf: false
+dev_environment: false
+sla_tier: standard
+```
+
+| Item | Math | MNT |
+|---|---|---|
+| Backend (1 x medium) | 106,600 | 106,600 |
+| Frontend (1 x small) | 53,300 | 53,300 |
+| Database (db.vm.small) | formula | 180,830 |
+| Backup storage (7 day) | 50 x 0.8 x 120 | 4,800 |
+| Object storage (S3) | 10 x 120 | 1,200 |
+| Custom domain | 7,000 + ~1,800 | ~8,800 |
+| **Total** | | **~355,530** |
+
+### Example 2 - Production app with HA and worker pod
+
+Configurator output:
+
+```yaml
+services:
+  - { name: backend,  pod_count: 2, pod_size: medium }   # 213,200
+  - { name: frontend, pod_count: 2, pod_size: small }    # 106,600
+  - { name: worker,   pod_count: 1, pod_size: small }    # 53,300
+database:
+  type: dedicated
+  size: small                                             # 180,830
+  read_replica: false
+  backup_retention_days: 30                               # ~7,800
+storage:
+  s3_estimate_gb: 30                                      # ~3,600
+networking:
+  domain: custom                                          # ~8,800
+  static_ip: true                                         #  40,000
+  cdn: false
+  waf: false
+dev_environment: true                                     # ~221,550
+sla_tier: business
+```
+
+| Item | Math | MNT |
+|---|---|---|
+| Backend (2 x medium) | 2 x 106,600 | 213,200 |
+| Frontend (2 x small) | 2 x 53,300 | 106,600 |
+| Worker (1 x small) | 53,300 | 53,300 |
+| Database (db.vm.small) | formula | 180,830 |
+| Backup storage (30 day) | 50 x 1.3 x 120 | 7,800 |
+| Object storage (S3) | 30 x 120 | 3,600 |
+| Custom domain | 7,000 + ~1,800 | ~8,800 |
+| Static IP | flat | 40,000 |
+| Dev env: services | 0.5 x (213.2k + 106.6k + 53.3k) | 186,550 |
+| Dev env: DB (shared.s) | 0.5 x 70,000 | 35,000 |
+| **Total** | | **~835,680** |
+
+### Example 3 - High-traffic fintech without CDN (API-only)
+
+Configurator output:
+
+```yaml
+services:
+  - { name: backend, pod_count: 3, pod_size: large }     # 639,600
+database:
+  type: dedicated
+  size: large                                             # 723,320
+  read_replica: true                                      # 578,656 (723,320 * 0.8)
+  backup_retention_days: 90                               # ~48,000
+storage:
+  s3_estimate_gb: 50                                      # ~6,000
+networking:
+  domain: custom                                          # ~8,800
+  static_ip: true                                         #  40,000
+  cdn: false
+  waf: true                                               # ~101,500
+dev_environment: true                                     # ~394,800
+sla_tier: enterprise
+```
+
+| Item | Math | MNT |
+|---|---|---|
+| Backend (3 x large) | 3 x 213,200 | 639,600 |
+| Database (db.vm.large) | formula | 723,320 |
+| Read replica | 723,320 x 0.80 | 578,656 |
+| Backup storage (90 day) | 200 x 2.0 x 120 | 48,000 |
+| Object storage (S3) | 50 x 120 | 6,000 |
+| Custom domain | 7,000 + ~1,800 | ~8,800 |
+| Static IP | flat | 40,000 |
+| WAF | 70,000 + ~31,500 | ~101,500 |
+| Dev env: services | 0.5 x 639,600 | 319,800 |
+| Dev env: DB (shared.m) | 0.5 x 150,000 | 75,000 |
+| **Total** | | **~2,540,676** |
+
+SLA: Enterprise (99.9%). Quote includes dedicated support engineer at the Enterprise SLA tier; itemized in contract.
+
+### Example 4 - Legacy monolith on VM hosting
+
+Configurator output (hosting_mode: vm):
+
+```yaml
+hosting_mode: vm
+services:
+  - { name: monolith, vm_size: vm.medium }               # 361,660
+database:
+  type: dedicated
+  size: small                                             # 180,830
+  read_replica: false
+  backup_retention_days: 30                               # ~7,800
+storage:
+  s3_estimate_gb: 20                                      # ~2,400
+networking:
+  domain: custom                                          # ~8,800
+  static_ip: true                                         #  40,000
+dev_environment: false
+sla_tier: standard
+```
+
+| Item | Math | MNT |
+|---|---|---|
+| Monolith (vm.medium) | formula | 361,660 |
+| Database (db.vm.small) | formula | 180,830 |
+| Backup storage (30 day) | 50 x 1.3 x 120 | 7,800 |
+| Object storage (S3) | 20 x 120 | 2,400 |
+| Custom domain | 7,000 + ~1,800 | ~8,800 |
+| Static IP | flat | 40,000 |
+| **Total** | | **~601,490** |
+
+VM хостинг нь зөвхөн контейнерчлэх боломжгүй аппликейшнд (OS түвшний хамаарал, custom kernel module, legacy deployment tool) санал болгодог. Шинэ аппликейшны хувьд контейнер горим нь ижил ачааллыг бага зардлаар, илүү нарийн HA (high availability) түвшинд ажиллуулна.
+
+## 06 / SLA Tiers
+
+Нэг үнийн санал (quote) бүрт нэг SLA түвшин сонгоно. Илүү өндөр түвшин нь илүү хурдан хариу өгөх хугацаа болон илүү хатуу нөхөн төлбөр (credit)-ийг нэмэгдүүлнэ.
+
+| Tier | Uptime | Хариу өгөх хугацаа | Нөхөн төлбөр |
+|---|---|---|---|
+| Standard | 99.0% | Боломжийн хэрээр, ажлын цагаар 4 цаг | 0.1% дуталт бүрт сарын төлбөрийн 10%, дээд тал нь 50% |
+| Business | 99.5% | Ажлын цагаар 1 цаг | 0.1% дуталт бүрт сарын төлбөрийн 10%, дээд тал нь 50% |
+| Enterprise | 99.9% | 30 минут, 24x7, on-call инженер | Гэрээгээр тохирсон SLA нөхцөл |
+
+**Credits нь дараагийн нэхэмжлэлд тооцогдоно.** SLA-д дараах зүйлс хамаарахгүй:
+- Төлөвлөсөн засвар үйлчилгээ (72 цагийн өмнө мэдэгдэнэ).
+- Хэрэглэгчээс үүдэлтэй доголдол (аппликейшны кодын алдаа, credential буруу тохиргоо, WAF-гүй DDoS).
+- Force majeure.
+
+**Ажлын цаг** Asia/Ulaanbaatar цагийн бүсээр Даваа–Баасан, 09:00–18:00, Монголын бүх нийтийн амралтын өдрүүдийг хасна.
+
+**Enterprise tier** нэрлэсэн тусгай support инженер болон 24x7 on-call ээлжийг багтаана; тодорхой үүрэг, амлалтууд нь гэрээгээр тохирогдоно.
+
+## 07 / Terms and Notes
+
+**01. Хостингийн дэд бүтэц.** Compute болон үндсэн database хадгалалт нь Монгол Улсад Tanasoft-ийн эзэмшлийн VMware vSphere + RKE2 дэд бүтэц дээр ажиллана. Off-site backup, DNS (Route 53), CDN (CloudFront) нь Монгол Улсаас гадуур AWS үйлчилгээнүүдийг ашиглана. Өгөгдлийн байршлын хатуу шаардлагатай хэрэглэгчид on-prem-only хувилбар авахын тулд борлуулалтын багтай холбогдоно.
+
+**02. VM management.** Linux VM-үүдийн OS patch, аюулгүй байдлын шинэчлэлт, monitoring, backup-ийг Tanasoft бүрэн хариуцна. Гэрээнд тусгайлан заагаагүй бол OS түвшний хандалт хэрэглэгчид олгогдохгүй.
+
+**03. AWS pass-through billing.** AWS S3, Route 53, CloudFront, WAF-ийн зардлыг AWS list үнэ × 1.50-аар хэрэглэгчид дамжуулан тооцно. Ил тод байдлыг хангах үүднээс AWS-ийн үндсэн зардал болон Tanasoft-ийн нэмэгдэл нь сарын нэхэмжлэл дээр тусдаа харагдана.
+
+**04. Dev environments.** Dev болон staging орчны үнэ нь production үйлчилгээний 50% байна. Үүнд HA replica, custom domain (зөвхөн subdomain), CDN, WAF, static IP, dedicated DB, custom backup retention багтахгүй. Dev cluster нь бага приоритеттой scheduling ашиглана.
+
+**05. Backups.** Backup үйлчилгээ (schedule, encryption, restore, off-site copy) нь database-ийн үнэд багтсан. S3 дээрх backup storage нь AWS list × 1.50 pass-through-аар, таамагласан backup хэмжээ (Section 03.5)-д үндэслэн тооцогдоно. Backup-ууд нь on-prem MinIO болон off-site AWS S3 дээр хадгалагдах ба хоёулаа хадгалалтын үед encryption-тэй.
+
+**06. Preset change or custom quote change.** Түвшин, preset, эсвэл custom quote тохиргоог 30 хоногийн өмнө бичгээр мэдэгдэж өөрчилж болно. Шинэ тохиргоо нь дараагийн billing cycle-ийн эхнээс хүчин төгөлдөр болно.
+
+**07. Egress bandwidth.** Fair use бодлого үйлчилнэ. Ердийн аппликейшны урсгалд хатуу лимит байхгүй. Сард 500 GB-ээс их outbound egress гарвал шалгалт хийгдэнэ; ихэвчлэн static asset-уудыг CloudFront дээр байрлуулах шийдэл санал болгодог.
+
+**08. Төлбөр хийгдээгүй үед өгөгдөл хадгалах.**
+- 30 хоног хоцорвол: анхааруулга илгээнэ, үйлчилгээ үргэлжилнэ.
+- 60 хоног хоцорвол: үйлчилгээ зогсоно, бүх өгөгдөл хадгалагдана.
+- 90 хоног хоцорвол: өгөгдөл экспортлох боломж нээгдэнэ (30 хоногийн grace).
+- 120 хоног хоцорвол: өгөгдөл бүрэн устгагдана, сэргээх боломжгүй.
+
+**09. Гарах болон өгөгдөл шилжүүлэх.** Гэрээ дуусах эсвэл хэрэглэгч хүсэлт гаргавал Tanasoft 30 хоногийн хугацаанд өгөгдөл экспортлох боломж олгоно (egress төлбөргүй). Экспортод өдөр тутмын PostgreSQL dump (шахсан), бүтэн S3 bucket export, мөн Harbor-аар container image авах боломж багтана.
+
+**10. НӨАТ ** Бүх үнэ НӨАТ ороогүй. Эцсийн нэхэмжлэл дээр 10% НӨАТ нэмэгдэнэ.
+
+**11. Төлбөрийн нөхцөл.** Нэхэмжлэлийг сар бүрийн эхэнд гаргана. Төлбөрийг 30 хоногийн дотор (Net-30) төлнө. Хоцролтын нөхцөлийг 08-аас харна.
+
+**12. Migration in.** Одоо байгаа аппликейшныг Tanasoft дэд бүтэц рүү шилжүүлэх onboarding нь тусдаа, нэг удаагийн setup төлбөрөөр тооцогдоно; сарын үнэд багтахгүй.
+
+**13. Hardware and licensing refresh.** VMware vSphere лиценз болон hardware шинэчлэлтийг жил бүр хянана. Section 02 дахь нэгж үнийг жил бүрийн шинэчлэлт дээр 60 хоногийн өмнө мэдэгдэн өөрчилж болно; идэвхтэй гэрээнүүд гарын үсэг зурсан үеийн үнээр хадгалагдана.
+
+**14. Ашгийн ил тод байдал.** Нэгж үнэ нь raw infrastructure зардал дээр 4x margin ашиглан гаргагддаг. Энэ margin-д үйл ажиллагаа, monitoring, OS удирдлага, hardware шинэчлэлт, хүний нөөцийн зардал багтана.
+
+---
+
+**TANASOFT LLC** | Ulaanbaatar, Mongolia | tanasoft.mn
+Hosting Pricing V2.0 | April 2026 | All prices in MNT, exclusive of VAT | Subject to change per item 06 and 13
